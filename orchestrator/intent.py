@@ -51,7 +51,7 @@ TIMEOUT_S = 30 * 60
 PERMITIDOS = ("spec.md", "op.json", "acceptance/")
 # O comando do rascunho: lê o target (--add-dir), escreve na pasta da op (cwd), sem Bash.
 CMD = ('claude -p "$(cat {brief})" --output-format stream-json --verbose --add-dir {repo} '
-       '--permission-mode acceptEdits --allowedTools Read Grep Glob Write Edit '
+       '--permission-mode acceptEdits --allowedTools "Read,Grep,Glob,Write,Edit" '
        '--disallowedTools Bash --model {modelo}')
 
 

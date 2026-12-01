@@ -1102,3 +1102,15 @@ def test_commit_aceita_arquivo_que_o_agente_apagou_com_git_rm():
     assert ok, out
     _, nomes = e9.run(["git", "-C", str(wt), "show", "--name-status", "--format=", "HEAD"])
     assert "D\tvelho.py" in nomes and "D\tvai_sumir.py" in nomes and "A\ta.py" in nomes, nomes
+
+
+def test_um_valor_junta_a_lista_do_allowedtools():
+    """v0.16.2 — o Claude Code 2.1.333 quer a lista num valor só."""
+    cmd = ('claude -p "$(cat b)" --allowedTools "Bash(PYTHONPATH=src /v/bin/ruff:*)" "Bash(git status:*)" '
+           '--model m')
+    assert e9.um_valor(cmd) == ('claude -p "$(cat b)" --allowedTools '
+                                '"Bash(PYTHONPATH=src /v/bin/ruff:*),Bash(git status:*)" --model m')
+    assert e9.um_valor("claude -p x --allowedTools Read Grep --disallowedTools Bash --model m") == (
+        'claude -p x --allowedTools "Read,Grep" --disallowedTools Bash --model m')
+    um = 'claude -p x --allowedTools "Read,Edit" --model m'
+    assert e9.um_valor(um) == um

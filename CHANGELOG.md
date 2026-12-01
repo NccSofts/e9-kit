@@ -2,6 +2,13 @@
 
 As versões do kit, da mais nova para a mais antiga. As mudanças de comportamento vêm com o motivo, porque cada uma nasceu de uma falha medida.
 
+## v0.16.2 (2026-12-01) — a lista do `--allowedTools` num valor só
+
+- O Claude Code 2.1.333 deixa de iniciar com algumas listas do `--allowedTools`/`--tools` passadas em
+  vários valores. O harness agora junta a lista do `cmd_template` num valor só, separado por vírgula, ao
+  montar o comando; os `op.json` existentes continuam valendo como estão. O `intent.py` já usa o formato
+  novo. 1 caso novo.
+
 ## v0.16.1 (2026-11-24) — o acceptance test fora do diff do reviewer
 
 - Num run de verdade do exemplo, o reviewer marcou como **crítico** o arquivo de acceptance que o próprio

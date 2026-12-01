@@ -494,6 +494,25 @@ def _fmt(template, cfg, **extra):
         venv=cfg.get("venv", cfg["target_repo"].rstrip("/") + "/.venv"),
         model=cfg.get("agent", {}).get("model", MODELO_AGENTE), **extra)
 
+# v0.16.2 — o Claude Code 2.1.333 (30/11/2026) deixa de iniciar com algumas listas do
+# `--allowedTools`/`--tools` passadas em vários valores: a lista tem de ir num valor só, separada
+# por vírgula. Os cmd_templates das ops antigas ficam como foram escritos (histórico, e os evals
+# os reexecutam); o harness junta a lista na hora de montar o comando.
+_TOK = r'(?:"[^"]*"|[^\s"\-][^\s"]*)'
+_LISTA = re.compile(r'(--(?:allowedTools|disallowedTools|tools))((?:[ \t]+' + _TOK + r')+)')
+
+
+def um_valor(cmd: str) -> str:
+    """`--allowedTools A "B(x y)" C` → `--allowedTools "A,B(x y),C"`. Lista de um item só, ou com
+    vírgula dentro de um item, fica como está."""
+    def junta(m):
+        itens = [t[1:-1] if t.startswith('"') else t for t in re.findall(_TOK, m.group(2))]
+        if len(itens) < 2 or any("," in i for i in itens):
+            return m.group(0)
+        return f'{m.group(1)} "{",".join(itens)}"'
+    return _LISTA.sub(junta, cmd)
+
+
 
 def setup_worktree(cfg):
     """git worktree add do repo-alvo na branch feat/*. Idempotente o suficiente.
@@ -541,7 +560,7 @@ def dispatch_agent(cfg, brief_file: Path, log_file: Path, *, timeout=None, sessa
     Placeholders: {brief_file} {worktree} {model}.
     v0.2: a saída inteira fica em `log_file` (é onde o agente declara desvio — policy §7) e o
     teto de tempo vem do op.json. Retorna (ok, saída, rc)."""
-    cmd = _fmt(cfg["agent"]["cmd_template"], cfg, brief_file=str(brief_file))
+    cmd = um_valor(_fmt(cfg["agent"]["cmd_template"], cfg, brief_file=str(brief_file)))
     if sessao:                                       # v0.12 — a implementação retoma a sessão do plano
         cmd = plano.retomar(cmd, sessao) or cmd
     timeout = timeout or cfg["agent"].get("timeout_s", AGENT_TIMEOUT_S)
