@@ -1114,3 +1114,29 @@ def test_um_valor_junta_a_lista_do_allowedtools():
         'claude -p x --allowedTools "Read,Grep" --disallowedTools Bash --model m')
     um = 'claude -p x --allowedTools "Read,Edit" --model m'
     assert e9.um_valor(um) == um
+
+
+def test_com_mv_libera_o_mv_no_accept_edits():
+    """v0.16.4: o Claude Code 2.1.340 pede regra para o `mv` no acceptEdits sem tela."""
+    cmd = ('claude -p x --permission-mode acceptEdits --allowedTools "Bash(git status:*)" '
+           '"Bash(git diff:*)" --model m')
+    assert e9.um_valor(e9.com_mv(cmd)) == ('claude -p x --permission-mode acceptEdits --allowedTools '
+                                           '"Bash(mv *),Bash(git status:*),Bash(git diff:*)" --model m')
+    sem_lista = "claude -p x --permission-mode acceptEdits --model m"
+    assert e9.com_mv(sem_lista) == 'claude -p x --permission-mode acceptEdits --allowedTools "Bash(mv *)" --model m'
+
+
+def test_com_mv_respeita_bash_proibido_e_regra_existente():
+    intent = ('claude -p x --permission-mode acceptEdits --allowedTools "Read,Grep,Glob,Write,Edit" '
+              '--disallowedTools Bash --model m')
+    assert e9.com_mv(intent) == intent
+    ja = 'claude -p x --permission-mode acceptEdits --allowedTools "Bash(mv:*)" --model m'
+    assert e9.com_mv(ja) == ja
+    outro_modo = 'claude -p x --permission-mode default --allowedTools "Bash(ls:*)" --model m'
+    assert e9.com_mv(outro_modo) == outro_modo
+
+
+def test_comandos_liberados_conta_o_mv():
+    cfg = {"worktree": "/w", "target_repo": "/r", "agent": {"cmd_template":
+           'claude -p x --permission-mode acceptEdits --allowedTools "Bash(git status:*)" --model {model}'}}
+    assert e9.comandos_liberados(cfg) == ["mv", "git status"]

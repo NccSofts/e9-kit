@@ -370,7 +370,7 @@ def comandos_liberados(cfg) -> list[str]:
         tpl = _fmt(tpl, cfg, brief_file="")
     except (KeyError, IndexError):
         pass
-    return [m.rstrip(":*") for m in re.findall(r"Bash\(([^)]*)\)", tpl)]
+    return [m.rstrip(":* ") for m in re.findall(r"Bash\(([^)]*)\)", com_mv(tpl))]
 
 
 RC_TIMEOUT = 124   # mesmo código do `timeout(1)` do coreutils
@@ -514,6 +514,26 @@ def um_valor(cmd: str) -> str:
 
 
 
+# v0.16.4 — o Claude Code 2.1.340 (09/12/2026) passou a pedir confirmação a cada `mv` no modo
+# acceptEdits, e a execução sem tela (o `claude -p` do agent) só move arquivo com uma regra de
+# permissão como `Bash(mv *)`. Sem ela o agent que renomeia um arquivo leva recusa no meio do run.
+# O harness acrescenta a regra ao montar o comando, como o `um_valor`: as ops antigas ficam como
+# foram escritas. Não entra onde o Bash está proibido (o `intent.py`) nem onde a op já liberou o mv.
+REGRA_MV = "Bash(mv *)"
+
+
+def com_mv(cmd: str) -> str:
+    if "--permission-mode acceptEdits" not in cmd or re.search(r"Bash\(mv[ :]", cmd):
+        return cmd
+    if re.search(r'--disallowedTools\s+"?[^\s"]*\bBash\b(?!\()', cmd):
+        return cmd
+    if "--allowedTools" in cmd:
+        return cmd.replace("--allowedTools", f'--allowedTools "{REGRA_MV}"', 1)
+    return cmd.replace("--permission-mode acceptEdits",
+                       f'--permission-mode acceptEdits --allowedTools "{REGRA_MV}"', 1)
+
+
+
 def setup_worktree(cfg):
     """git worktree add do repo-alvo na branch feat/*. Idempotente o suficiente.
     v0.1: liga o ambiente — symlink dos arquivos gitignored que o alvo precisa pra
@@ -560,7 +580,7 @@ def dispatch_agent(cfg, brief_file: Path, log_file: Path, *, timeout=None, sessa
     Placeholders: {brief_file} {worktree} {model}.
     v0.2: a saída inteira fica em `log_file` (é onde o agente declara desvio — policy §7) e o
     teto de tempo vem do op.json. Retorna (ok, saída, rc)."""
-    cmd = um_valor(_fmt(cfg["agent"]["cmd_template"], cfg, brief_file=str(brief_file)))
+    cmd = um_valor(com_mv(_fmt(cfg["agent"]["cmd_template"], cfg, brief_file=str(brief_file))))
     if sessao:                                       # v0.12 — a implementação retoma a sessão do plano
         cmd = plano.retomar(cmd, sessao) or cmd
     timeout = timeout or cfg["agent"].get("timeout_s", AGENT_TIMEOUT_S)

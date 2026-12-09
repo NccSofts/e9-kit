@@ -2,6 +2,14 @@
 
 As versões do kit, da mais nova para a mais antiga. As mudanças de comportamento vêm com o motivo, porque cada uma nasceu de uma falha medida.
 
+## v0.16.4 (2026-12-09) — o `mv` liberado no acceptEdits
+
+O Claude Code 2.1.340 passou a pedir confirmação a cada `mv` no modo acceptEdits, e a execução sem
+tela só move arquivo com uma regra como `Bash(mv *)`. O harness acrescenta essa regra ao montar o
+comando do agent (`com_mv`), sem reescrever as ops; fica de fora onde o Bash está proibido e onde a
+op já liberou o `mv`. O briefing lista o `mv` entre os comandos liberados. (A v0.16.3 da casa mexeu
+só nos evals e não veio para o kit.)
+
 ## v0.16.2 (2026-12-01) — a lista do `--allowedTools` num valor só
 
 - O Claude Code 2.1.333 deixa de iniciar com algumas listas do `--allowedTools`/`--tools` passadas em
