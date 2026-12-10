@@ -551,8 +551,13 @@ def setup_worktree(cfg):
         log("WT", out)
     else:
         # v0.15 — o eval do harness corta a worktree do commit de base da op original, não do HEAD
+        # v0.16.5 — `--no-track`: partindo de um ramo REMOTO, o git grava o upstream da branch nova
+        # no .git/config, que é um só por repositório; dois runs disparados juntos no mesmo target
+        # disputavam o arquivo e um caía com "could not lock config file". E a feat ficava
+        # rastreando o ramo de base, convite a um `git pull` que traria outra coisa.
         base_ref = cfg.get("base_ref")
-        rc, out = git(["worktree", "add", "-B", branch, wt, *([base_ref] if base_ref else [])], cwd=target)
+        rc, out = git(["worktree", "add", "--no-track", "-B", branch, wt,
+                       *([base_ref] if base_ref else [])], cwd=target)
         if rc != 0:
             return False, out
     for rel in cfg.get("worktree_link", []):

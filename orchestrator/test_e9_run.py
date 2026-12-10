@@ -392,6 +392,28 @@ def test_worktree_suja_aborta_antes_da_base():
     assert "não está limpa" in m["status"]
 
 
+def test_worktree_de_ramo_remoto_nasce_sem_upstream():
+    """v0.16.5 — base_ref num ramo remoto: a feat nasce no commit dele, sem gravar upstream no
+    .git/config (dois runs juntos disputavam o arquivo)."""
+    base = Path(tempfile.mkdtemp())
+    origem, clone, wt = base / "origem", base / "clone", base / "wt"
+    ident = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    e9.run(["git", "init", "-q", "-b", "main", str(origem)])
+    e9.run(["git", "-C", str(origem), *ident, "commit", "-q", "--allow-empty", "-m", "init"])
+    e9.run(["git", "clone", "-q", str(origem), str(clone)])
+    e9.run(["git", "-C", str(origem), "checkout", "-q", "-b", "docs"])
+    e9.run(["git", "-C", str(origem), *ident, "commit", "-q", "--allow-empty", "-m", "specs"])
+    e9.run(["git", "-C", str(clone), "fetch", "-q", "origin"])
+    ok, out = e9.setup_worktree({"target_repo": str(clone), "branch": "feat/x", "worktree": str(wt),
+                                 "base_ref": "origin/docs"})
+    assert ok, out
+    _, docs = e9.run(["git", "-C", str(clone), "rev-parse", "origin/docs"])
+    _, head = e9.run(["git", "-C", str(wt), "rev-parse", "HEAD"])
+    assert head.strip() == docs.strip()
+    rc, merge = e9.run(["git", "-C", str(clone), "config", "--get", "branch.feat/x.merge"])
+    assert rc != 0 and not merge.strip(), f"a feat ficou rastreando: {merge.strip()}"
+
+
 def test_reaproveita_worktree_limpa_da_mesma_branch():
     """Re-voo depois de um voo que não deixou sobra: a worktree é reaproveitada, não recusada."""
     code = ("from pathlib import Path; Path('a.py').write_text('x = 1\\n'); import json; "

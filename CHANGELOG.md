@@ -2,6 +2,13 @@
 
 As versões do kit, da mais nova para a mais antiga. As mudanças de comportamento vêm com o motivo, porque cada uma nasceu de uma falha medida.
 
+## v0.16.5 (2026-12-10) — a worktree nasce sem upstream
+
+O `setup_worktree` passa `--no-track` ao `git worktree add`. Partindo de um ramo remoto (`base_ref`),
+a branch nova gravava o upstream no `.git/config`, que é um só por repositório, e dois runs disparados
+juntos no mesmo target colidiam: um caía com "could not lock config file". De quebra, a feat deixa de
+rastrear o ramo de base.
+
 ## v0.16.4 (2026-12-09) — o `mv` liberado no acceptEdits
 
 O Claude Code 2.1.340 passou a pedir confirmação a cada `mv` no modo acceptEdits, e a execução sem
